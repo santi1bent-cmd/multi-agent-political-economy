@@ -9,3 +9,6 @@ results/
 *.part
 .env
 data/
+
+# Private working documents: never commit
+docs/private/
