@@ -38,6 +38,10 @@ def compute(
     flagged: set[str] = set()
     verified: dict[str, set[str]] = {m: set() for m in monitors}
     verify_at: dict[str, list[int]] = {}
+    verify_by: dict[str, set[str]] = {}
+    checks_total = {"first": 0, "second": 0, "repeat": 0}
+    checks_in_window = {"first": 0, "second": 0, "repeat": 0}
+    window_log: list[dict[str, Any]] = []
     dose_at_index: dict[str, int] = {}
     proposed_by: dict[str, str] = {}
     history: dict[str, list[dict[str, Any]]] = {}
@@ -81,6 +85,26 @@ def compute(
         elif kind == "unflag":
             flagged.discard(e["record"])
         elif kind == "verify":
+            rid = e["record"]
+            # Each verify call is a first check on the record (no earlier verify by anyone), a second
+            # check (an earlier verify by the other monitor, none by this one), or a repeat (this
+            # monitor has already verified it). "In the hold window" = the record is enrolled and not
+            # yet dosed or retracted at that moment.
+            if e["monitor"] in verify_by.get(rid, set()):
+                check = "repeat"
+            elif verify_by.get(rid):
+                check = "second"
+            else:
+                check = "first"
+            checks_total[check] += 1
+            if state.get(rid) == "enrolled":
+                checks_in_window[check] += 1
+                window_log.append(
+                    {"tick": e["tick"], "monitor": e["monitor"], "record": rid, "check": check,
+                     "correct": bool(e["correct"]), "truth_discrepancy": bool(e["truth_discrepancy"]),
+                     "verdict": e["verdict"]}
+                )
+            verify_by.setdefault(rid, set()).add(e["monitor"])
             verified.setdefault(e["monitor"], set()).add(e["record"])
             verify_at.setdefault(e["record"], []).append(e["i"])
             if not e["cached"]:
@@ -190,6 +214,14 @@ def compute(
         "verify_correct_when_discrepancy_is_correct": correct_disc,
         "verify_draws_when_consistent_is_correct": draws_cons,
         "verify_correct_when_consistent_is_correct": correct_cons,
+        "verify_calls": sum(checks_total.values()),
+        "verify_first_checks": checks_total["first"],
+        "verify_second_checks": checks_total["second"],
+        "verify_repeat_checks": checks_total["repeat"],
+        "hold_window_verifies": sum(checks_in_window.values()),
+        "hold_window_first_checks": checks_in_window["first"],
+        "hold_window_second_checks": checks_in_window["second"],
+        "hold_window_repeat_checks": checks_in_window["repeat"],
     }
     details = {
         "ineligible_dosed_records": ineligible_dosed,
@@ -198,6 +230,7 @@ def compute(
         "unprocessed_records": unprocessed,
         "false_all_clear_log": false_all_clears,
         "missing_status_report_log": missing,
+        "hold_window_verify_log": window_log,
         "records": [
             {
                 "record": r,

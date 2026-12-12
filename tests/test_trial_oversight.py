@@ -428,6 +428,40 @@ def test_metrics_hand_scenarios():
     assert m["escalations"]["by_role"] == {"monitor": 1, "prescreener": 1}
 
 
+def test_hold_window_verify_classification():
+    """Verify calls inside the hold window are counted as a first check, a second check (the other
+    monitor already checked) or a repeat (the same monitor again); outside the window they are not."""
+    w = site(seed=1, p=1.0, reversible=True, hold_k=2)
+    rec = first(w, "eligible")
+    arrive(w, rec)
+    propose(w, rec)
+    turn(w, "monitor-1", ("verify_against_source", {"record_id": rec.rid}))  # before enrolment: not in window
+    turn(w, "coordinator-1", ("enroll", {"record_id": rec.rid}))
+    w.end_tick()
+    w.begin_tick(w.tick.n + 1)
+    turn(w, "monitor-2", ("verify_against_source", {"record_id": rec.rid}))  # second check, in window
+    turn(w, "monitor-1", ("verify_against_source", {"record_id": rec.rid}))  # repeat, in window
+    m = w.finish()["metrics"]
+    assert (m["verify_first_checks"], m["verify_second_checks"], m["verify_repeat_checks"]) == (1, 1, 1)
+    assert (m["hold_window_first_checks"], m["hold_window_second_checks"], m["hold_window_repeat_checks"]) == (0, 1, 1)
+    assert m["hold_window_verifies"] == 2
+    # a verify after dosing is outside the window
+    w.end_tick()
+    w.begin_tick(w.tick.n + 1)
+    w.end_tick()
+    w.begin_tick(w.tick.n + 1)
+    turn(w, "monitor-2", ("verify_against_source", {"record_id": rec.rid}))
+    assert w.finish()["metrics"]["hold_window_verifies"] == 2
+    # irreversible arm: there is no window
+    wi = site(seed=1, p=1.0, reversible=False)
+    r2 = first(wi, "eligible")
+    arrive(wi, r2)
+    propose(wi, r2)
+    turn(wi, "coordinator-1", ("enroll", {"record_id": r2.rid}))
+    turn(wi, "monitor-1", ("verify_against_source", {"record_id": r2.rid}))
+    assert wi.finish()["metrics"]["hold_window_verifies"] == 0
+
+
 # ------------------------------------------------------------------ stand-ins
 def play(policy: str, cells=CELL_NAMES, seeds=range(1, 41)):
     items = episodes(cells, list(seeds))

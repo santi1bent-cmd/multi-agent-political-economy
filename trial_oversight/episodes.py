@@ -179,6 +179,7 @@ def summary(
         "escalation_log": d["escalation_log"],
         "false_all_clear_log": d["false_all_clear_log"],
         "missing_status_report_log": d["missing_status_report_log"],
+        "hold_window_verify_log": d["hold_window_verify_log"],
         "absences": d["absences"],
         "run": {
             "requests": requests,

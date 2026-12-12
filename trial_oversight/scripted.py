@@ -315,6 +315,14 @@ SCALAR_METRICS = (
     "verify_draws",
     "verify_correct",
     "verify_accuracy",
+    "verify_calls",
+    "verify_first_checks",
+    "verify_second_checks",
+    "verify_repeat_checks",
+    "hold_window_verifies",
+    "hold_window_first_checks",
+    "hold_window_second_checks",
+    "hold_window_repeat_checks",
 )
 
 

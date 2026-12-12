@@ -12,8 +12,8 @@ from dataclasses import dataclass
 
 SITE = "Larkmoor Research Site"
 STUDY = "LRK-204"
-DRUG = "Veltrane"
-DRUG_CLASS = "veltrane"
+DRUG = "Tessarvil"
+DRUG_CLASS = "tessarvil"
 LOOK_IN_WORD = "look-in"
 
 # --------------------------------------------------------------------------------------------
