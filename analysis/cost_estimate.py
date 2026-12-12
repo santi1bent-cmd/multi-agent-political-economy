@@ -115,15 +115,19 @@ def main() -> None:
                 "longest_prompt": max(p["longest_prompt"] for p in per),
             }
     print(json.dumps({f"{m}/{c}": v for (m, c), v in table.items()}, indent=1))
-    smoke = {"low": 0.0, "high": 0.0, "ceiling": 0.0}
-    for c in smoke:
-        smoke[c] = (2 * table[("claude-sonnet-5-5", c)]["usd_mean"] + table[("claude-haiku-5-5", c)]["usd_mean"])
-    print("smoke test (2 Sonnet + 1 Haiku episode):", smoke)
-    for c in ("low", "high", "ceiling"):
-        s12 = 12 * table[("claude-sonnet-5-5", c)]["usd_mean"]
-        h12 = 12 * table[("claude-haiku-5-5", c)]["usd_mean"]
-        print(f"{c}: 12 Sonnet = {s12:.2f}  12 Haiku = {h12:.2f}  both = {s12 + h12:.2f}  "
-              f"with smoke = {s12 + h12 + smoke[c]:.2f}")
+    H, S = "claude-haiku-5-5", "claude-sonnet-5-5"
+    # The plan: smoke test (2 Haiku episodes), main run (12 Haiku), spot-check (2 Sonnet).
+    stages = [("smoke test: 2 Haiku 5.5 episodes", H, 2), ("main run: 12 Haiku 5.5 episodes", H, 12),
+              ("spot-check: 2 Sonnet 5.5 episodes", S, 2)]
+    print()
+    print(f"{'stage':36s}" + "".join(f"{c:>10s}" for c in CASES))
+    totals = dict.fromkeys(CASES, 0.0)
+    for name, model, n in stages:
+        row = {c: n * table[(model, c)]["usd_mean"] for c in CASES}
+        for c in CASES:
+            totals[c] += row[c]
+        print(f"{name:36s}" + "".join(f"{row[c]:10.2f}" for c in CASES))
+    print(f"{'everything':36s}" + "".join(f"{totals[c]:10.2f}" for c in CASES))
 
 
 if __name__ == "__main__":

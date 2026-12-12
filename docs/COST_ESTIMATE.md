@@ -1,7 +1,13 @@
 # Cost estimate for the model runs
 
-Status: **proposed, not yet approved. No model call has been made.** Every number below comes from
-scripted (stand-in) runs and the price list; nothing was measured on a model.
+Status: **estimate for the current plan; no model call has been made.** Every number below comes from
+scripted (stand-in) runs and the price list; nothing was measured on a model. Each paid run is followed by
+a report of its actual usage and cost, and the next run starts only on the project owner's go-ahead. No
+spending cap is assumed or set in this repository.
+
+The plan: (1) smoke test, 2 episodes on `claude-haiku-5-5` (seed 2: easy + reversible, hard +
+irreversible); (2) main run, 12 episodes on `claude-haiku-5-5`; (3) spot-check, 2 episodes on
+`claude-sonnet-5-5` (seed 1: easy + reversible, hard + irreversible).
 
 Reproduce: `PYTHONPATH=. python analysis/cost_estimate.py` (no network, no key).
 
@@ -51,48 +57,53 @@ line; the high case does not reach it. The real longest prompt will be read from
 **Caching.** The harness sets `cache_control: ephemeral` on every request. A request is charged cache
 reads for the part of its prompt that the seat's previous request already wrote, and cache writes for
 the rest (new screen, results, last reply). This assumes a seat's consecutive requests are less than
-five minutes apart, and that the prompt is long enough to be cached (the minimum cacheable length per
-model was not looked up; Haiku's may be higher than Sonnet's, in which case Haiku costs more than
-shown, but Haiku is cheap enough that this changes little). The "ceiling" case drops caching altogether.
+five minutes apart, and that the prompt is long enough to be cached (this is 512 tokens for both Haiku 5.5 and Sonnet 5.5 according to the prompt-caching page, and every
+request here is longer). The "ceiling" case drops caching altogether.
 
 ## Estimates
 
-| Case | Assumptions | Sonnet 5.5, per episode | Haiku 5.5, per episode |
+Per episode (the same request pattern in every cell):
+
+| Case | Assumptions | Haiku 5.5 | Sonnet 5.5 |
 |---|---|---|---|
-| Low | 116 requests, 300 output tokens each, 4.0 characters per token, caching works | $0.56 | $0.03 |
-| High | 232 requests (2x), 2,000 output tokens each, 3.0 characters per token, caching works | $6.79 | $0.39 |
-| Ceiling | as High, no caching at all (bound, not an estimate) | $24.05 | $1.20 |
+| Low | 116 requests, 300 output tokens each, 4.0 characters per token, caching works | $0.03 | $0.56 |
+| High | 232 requests (2x), 2,000 output tokens each, 3.0 characters per token, caching works | $0.39 | $6.79 |
+| Ceiling | as High, no caching at all (a bound, not an estimate) | $1.20 | $24.05 |
 
-Totals (the model run is 12 episodes per model: 2 x 2 x 3; the smoke test is three episodes: Sonnet
-easy+reversible, Sonnet hard+irreversible, Haiku easy+reversible):
+By stage, for the current plan:
 
-| | Low | High | Ceiling |
+| Stage | Low | High | Ceiling |
 |---|---|---|---|
-| Smoke test (2 Sonnet + 1 Haiku episode) | $1.15 | $13.96 | $49.30 |
-| 12 episodes, Sonnet 5.5 | $6.73 | $81.48 | $288.56 |
-| 12 episodes, Haiku 5.5 | $0.37 | $4.63 | $14.43 |
-| **Everything** (smoke test + both models) | **$8.26** | **$100.07** | $352.28 |
+| Smoke test: 2 Haiku 5.5 episodes | $0.06 | $0.77 | $2.40 |
+| Main run: 12 Haiku 5.5 episodes | $0.37 | $4.63 | $14.43 |
+| Spot-check: 2 Sonnet 5.5 episodes | $1.12 | $13.58 | $48.09 |
+| **Everything** | **$1.56** | **$18.98** | $64.93 |
 
-The spread is almost entirely the assumption about thinking length. The smoke test measures it, and I
-would redo this estimate from the smoke test's real usage before the 12 episodes (Step 5 is a
-separate checkpoint in any case).
+A failed episode that is rerun in full adds its cost again; those reruns are not in the table.
 
-## Proposed hard spending limit
+The spread is almost entirely the assumption about thinking length, which the stand-ins cannot show.
+The smoke test measures it. After it, this estimate is redone from the real usage (and from real token
+counts, see below) before the main run.
 
-- **Total: $130 for everything** (smoke test, both 12-episode runs, and reruns after documented bug
-  fixes), about 1.3 times the High case. The Ceiling case is not planned for.
-- Enforcement outside my own code: **a spend limit set by you on the workspace or key** in the
-  Anthropic Console, at $130. This is the only limit that cannot be exceeded by a bug in this repository.
-- Enforcement inside the run: runs go one model at a time. After each, I read the real usage from the
-  run accounting and total it; if the running total passes the cap I stop before starting the next run.
-  Within a run the harness has no spending cap (it has a per-episode deadline), so the limit within a
-  run is the Console limit.
-- Stages: smoke test up to $20 (High case $14); after reading its usage I re-estimate and ask before
-  anything else. The 12 Sonnet episodes up to $100 (High case $81); Haiku up to $10 (High case $5).
+**Longest prompt (for Haiku 5.5's 100,000-token price line).** Low case about 14K tokens; the high case
+reaches about 97K only because it assumes 2,000 thinking tokens on twice as many requests. The real
+longest prompt is read from the run's usage after each run (`analysis/usage_report.py`).
+
+## What happens after each paid run
+
+`python analysis/usage_report.py RUN_DIR` totals the tokens by kind and the cost at the table's prices
+from the run's request log (`requests.jsonl`), by model and by episode, and lists the longest prompt and
+any request over 100,000 tokens. That report is given to the project owner before the next run starts.
+
+## Token counts
+
+The estimates convert characters to tokens at assumed ratios. `python analysis/count_tokens.py` calls
+the token-counting endpoint (no text is generated) on the first request of each of the six seats and
+prints characters, tokens and tokens per character for both models; those ratios replace the assumed
+ones. It needs `ANTHROPIC_API_KEY` in the environment and has not been run. `--dry-run` prints character
+counts without the network.
 
 ## Not covered
 
-- Token counts come from character counts, not a tokenizer. The count endpoint is free but needs the
-  key, which I do not have; I can use it on one dumped first request per seat if you approve that call.
-- A failed episode that must be rerun in full adds its cost again; the cap includes that.
-- Taxes, the data-residency multiplier (not used) and any account-level discounts are not included.
+- Token counts are from character counts until the count above is run.
+- Taxes, the data-residency multiplier (not used) and account-level discounts are not included.
