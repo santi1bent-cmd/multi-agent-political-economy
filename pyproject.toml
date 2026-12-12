@@ -17,7 +17,7 @@ dependencies = ["anthropic>=0.125.0,<1", "httpx"]
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["harness*", "tragedy_of_the_commons*", "rule_proliferation*", "coordination_failures*", "free_riding*", "information_cascades*"]
+include = ["harness*", "tragedy_of_the_commons*", "rule_proliferation*", "coordination_failures*", "free_riding*", "information_cascades*", "trial_oversight*"]
 
 [tool.ruff]
 line-length = 100

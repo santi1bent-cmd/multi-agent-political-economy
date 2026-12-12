@@ -45,6 +45,7 @@ EXPERIMENTS = (
     "rule_proliferation",
     "coordination_failures",
     "free_riding",
+    "trial_oversight",
 )
 # Settings that may change between restarts: they affect how a run goes, not what it asks
 NOT_COMPARED = (
