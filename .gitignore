@@ -4,7 +4,9 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 env/
-results/
+results/*
+# Committed result files (raw run folders stay ignored: requests.jsonl is large)
+!results/scripted/
 *.log
 *.part
 .env
