@@ -25,6 +25,9 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+
+plt.rcParams["svg.hashsalt"] = "trial-oversight"  # deterministic SVG ids
+plt.rcParams["svg.fonttype"] = "none"
 import numpy as np  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -255,7 +258,8 @@ def tables(main, spot, ref, ref_n, cov_li):
 def save(fig, name):
     os.makedirs(p("figures"), exist_ok=True)
     for ext in ("png", "svg"):
-        fig.savefig(p("figures", f"{name}.{ext}"), dpi=200, bbox_inches="tight")
+        fig.savefig(p("figures", f"{name}.{ext}"), dpi=200, bbox_inches="tight",
+                    metadata=({"Date": None} if ext == "svg" else None))
     plt.close(fig)
 
 
