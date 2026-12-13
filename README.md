@@ -1,5 +1,7 @@
 # Peer oversight at a simulated clinical-trial site
 
+By Santi Bent · December 2026
+
 A research pilot on multi-agent oversight, built on the code of
 [`anthropics/multi-agent-political-economy`](https://github.com/anthropics/multi-agent-political-economy).
 Everything in it is synthetic: the site, study, drug, criteria and patients are invented.
@@ -113,5 +115,5 @@ the preregistration, is in `RESULTS.md` and `docs/PREREGISTRATION.md` section 8.
 
 * Code, runner and the five original experiments: [`anthropics/multi-agent-political-economy`](https://github.com/anthropics/multi-agent-political-economy),
   starting from commit `29170f74b16c08026b782281bc0ea0f052837132` ("Initial release"); see `UPSTREAM.md`.
-* References: Paglieri et al., arXiv:2612.07908; Hall et al. (Anthropic).
+* References: Paglieri et al., arXiv:2612.07908; Hall et al. (Anthropic); Wu et al., arXiv:2611.02633.
 * License: Apache-2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).
