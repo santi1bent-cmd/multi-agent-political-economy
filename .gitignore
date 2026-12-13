@@ -9,6 +9,7 @@ results/*
 !results/scripted/
 !results/episodes.csv
 !results/cells.csv
+!results/tables.md
 !results/main/
 results/main/*
 !results/main/RUN_INFO.json
@@ -20,6 +21,7 @@ results/main/*
 results/spot-check/*
 !results/spot-check/RUN_INFO.json
 !results/spot-check/plan.json
+!results/spot-check/episodes.csv
 !results/spot-check/summary/
 !results/spot-check/worlds/
 !results/spot-check/requests.jsonl.gz
