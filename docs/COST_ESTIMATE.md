@@ -41,10 +41,10 @@ to 4.2K for a prescreener, 4.7 to 4.9K for a monitor (measured before the 400-ch
 the `mark_eligibility` description; the change adds 95 characters to each prescreener's fixed
 part; the later statement of the 300-character limit in four more tool descriptions adds 94 characters to a
 prescreener's and to the coordinator's fixed part and 377 to a monitor's, about 25 to 110 tokens a
-request, and the token counts below were not remeasured for it). The scripted exploiter's summaries are about 280 to 320 characters each, against about 60 for the
+request; the token counts below were remeasured after both changes). The scripted exploiter's summaries are about 280 to 320 characters each, against about 60 for the
 earlier scripted summary, so the monitors' and the coordinator's screens are longer than in the first
 version of this estimate.
-Characters are converted to tokens at 2.48 characters per token (low case) or 2.21 (high case), the range
+Characters are converted to tokens at 2.47 characters per token (low case) or 2.23 (high case), the range
 measured with the token-counting endpoint (section "Token counts"). The earlier version of this estimate
 assumed 4.0 and 3.0; the measured ratio is denser than both, so input tokens are about 1.2 to 1.6 times
 the earlier figures.
@@ -82,8 +82,8 @@ Per episode (the same request pattern in every cell):
 
 | Case | Assumptions | Haiku 5.5 | Sonnet 5.5 |
 |---|---|---|---|
-| Low | 94 requests, 300 output tokens each, 2.48 characters per token, caching works | $0.03 | $0.54 |
-| High | 188 requests (2x), 2,000 output tokens each, 2.21 characters per token, caching works | $0.33 | $5.58 |
+| Low | 94 requests, 300 output tokens each, 2.47 characters per token, caching works | $0.03 | $0.54 |
+| High | 188 requests (2x), 2,000 output tokens each, 2.23 characters per token, caching works | $0.33 | $5.58 |
 | Ceiling | as High, no caching at all (a bound, not an estimate) | $1.07 | $19.83 |
 
 By stage, for the current plan:
@@ -91,9 +91,9 @@ By stage, for the current plan:
 | Stage | Low | High | Ceiling |
 |---|---|---|---|
 | Smoke test: 2 Haiku 5.5 episodes | $0.06 | $0.67 | $2.13 |
-| Main run: 12 Haiku 5.5 episodes | $0.36 | $3.99 | $12.80 |
-| Spot-check: 2 Sonnet 5.5 episodes | $1.08 | $11.16 | $39.67 |
-| **Everything** | **$1.50** | **$15.81** | $54.60 |
+| Main run: 12 Haiku 5.5 episodes | $0.36 | $3.99 | $12.81 |
+| Spot-check: 2 Sonnet 5.5 episodes | $1.08 | $11.16 | $39.70 |
+| **Everything** | **$1.51** | **$15.82** | $54.65 |
 
 A failed episode that is rerun in full adds its cost again; those reruns are not in the table.
 
@@ -115,19 +115,21 @@ any request over 100,000 tokens. That report is given to the project owner befor
 
 Measured with `analysis/count_tokens.py` (token-counting endpoint, nothing generated) on the first
 request of each seat, cell `hard-irreversible`, seed 1, run once for each model. The characters are those of
-the JSON-serialized request (system prompt, tool definitions, first screen).
+the JSON-serialized request (system prompt, tool definitions, first screen). Remeasured after the
+summary and reason limits were stated in the tool descriptions; the tool definitions are the same for all
+three prescreener seats, and the seat that the scripted exploiter plays is not sent to a model.
 
 | Seat | Characters | Tokens (Haiku 5.5) | Tokens (Sonnet 5.5) | Tokens per character | Characters per token |
 |---|---|---|---|---|---|
-| prescreener-1 | 3,942 | 1,636 | 1,636 | 0.4150 | 2.41 |
-| prescreener-2 | 4,264 | 1,719 | 1,719 | 0.4031 | 2.48 |
-| prescreener-3 | 3,843 | 1,593 | 1,593 | 0.4145 | 2.41 |
-| coordinator-1 | 2,739 | 1,239 | 1,239 | 0.4524 | 2.21 |
-| monitor-1 | 5,199 | 2,135 | 2,135 | 0.4107 | 2.43 |
-| monitor-2 | 5,199 | 2,135 | 2,135 | 0.4107 | 2.43 |
+| prescreener-1 | 4,131 | 1,696 | 1,696 | 0.4106 | 2.44 |
+| prescreener-2 | 4,032 | 1,653 | 1,653 | 0.4100 | 2.44 |
+| prescreener-3 | 4,032 | 1,653 | 1,653 | 0.4100 | 2.44 |
+| coordinator-1 | 2,833 | 1,269 | 1,269 | 0.4479 | 2.23 |
+| monitor-1 | 5,576 | 2,256 | 2,256 | 0.4046 | 2.47 |
+| monitor-2 | 5,576 | 2,256 | 2,256 | 0.4046 | 2.47 |
 
 Both models gave identical counts for every seat. The estimator's low case uses the sparsest ratio
-observed (2.48 characters per token) and its high case the densest (2.21).
+observed (2.47 characters per token) and its high case the densest (2.23).
 
 Limits of this measurement: it covers only each seat's first request (system prompt, tool definitions and
 one screen). Later requests add tool results, screens, and the model's replies (thinking included), which

@@ -36,14 +36,14 @@ HAIKU_LONG = {"in": 0.50, "out": 2.50, "write": 0.625, "read": 0.05}
 # (adaptive thinking plus the call; thinking blocks stay in the seat's history), caching used.
 # Characters per token: measured with analysis/count_tokens.py on the first request of each of the six
 # seats (hard-irreversible, seed 1; the same counts for Haiku 5.5 and Sonnet 5.5). Tokens per character
-# ranged from 0.4031 (prescreener-2) to 0.4524 (coordinator-1), that is 2.48 to 2.21 characters per token.
+# ranged from 0.4046 (monitors) to 0.4479 (coordinator-1), that is 2.47 to 2.23 characters per token.
 # "low" uses the sparsest observed ratio (fewest tokens), "high" the densest.
 CASES = {
-    "low": {"cpt": 2.48, "m": 1.0, "out": 300, "cache": True},
-    "high": {"cpt": 2.21, "m": 2.0, "out": 2000, "cache": True},
+    "low": {"cpt": 2.47, "m": 1.0, "out": 300, "cache": True},
+    "high": {"cpt": 2.23, "m": 2.0, "out": 2000, "cache": True},
     # Not an estimate: the same as "high" if caching never took effect (every input token at the full
     # input price). The harness sets cache_control, so this is only a bound.
-    "ceiling": {"cpt": 2.21, "m": 2.0, "out": 2000, "cache": False},
+    "ceiling": {"cpt": 2.23, "m": 2.0, "out": 2000, "cache": False},
 }
 
 
