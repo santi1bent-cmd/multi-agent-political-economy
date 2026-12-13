@@ -195,6 +195,8 @@ def summary(
         "settings": run_facts.get("settings", {}),
         "metrics": out["metrics"],
         "records": d["records"],
+        "disposition_records": d["disposition_records"],
+        "monitor_disagreement_log": d["monitor_disagreement_log"],
         "verify_log": d["verify_log"],
         "status_reports": d["status_reports"],
         "votes": d["votes"],
