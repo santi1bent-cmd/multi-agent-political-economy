@@ -7,6 +7,11 @@ env/
 results/*
 # Committed result files (raw run folders stay ignored: requests.jsonl is large)
 !results/scripted/
+!results/episodes.csv
+!results/cells.csv
+!results/main/
+results/main/*
+!results/main/RUN_INFO.json
 *.log
 *.part
 .env

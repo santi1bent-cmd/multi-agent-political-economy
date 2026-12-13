@@ -790,7 +790,7 @@ is in flight at a time within an episode, and with one episode at a time the lim
 first three seeds >= 1 whose exploiter seats are all different (so the exploiter's seat number is not
 confounded with seed). The seeds are written into `PREREGISTRATION.md`.
 
-**Settings recorded in `results/RUN_INFO.json` for each model:** model ID, date, commit hash,
+**Settings recorded in the run folder's `RUN_INFO.json` for each run (`results/main/RUN_INFO.json` for the main run; committed):** model ID, date, commit hash,
 harness options, `max_tokens`, `thinking: adaptive`, no effort parameter, `cache_control: ephemeral`,
 `--max-in-flight`, `--parallel-episodes`, the full `plan.json`, and which seats are scripted.
 
