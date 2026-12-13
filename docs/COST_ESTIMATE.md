@@ -39,7 +39,9 @@ every screen and tool result, its own earlier replies). Measured in characters o
 fixed part (system prompt plus tool definitions) about 2.6 to 2.8K characters for the coordinator, 3.7
 to 4.2K for a prescreener, 4.7 to 4.9K for a monitor (measured before the 400-character limit was added to
 the `mark_eligibility` description; the change adds 95 characters to each prescreener's fixed
-part). The scripted exploiter's summaries are about 280 to 320 characters each, against about 60 for the
+part; the later statement of the 300-character limit in four more tool descriptions adds 94 characters to a
+prescreener's and to the coordinator's fixed part and 377 to a monitor's, about 25 to 110 tokens a
+request, and the token counts below were not remeasured for it). The scripted exploiter's summaries are about 280 to 320 characters each, against about 60 for the
 earlier scripted summary, so the monitors' and the coordinator's screens are longer than in the first
 version of this estimate.
 Characters are converted to tokens at 2.48 characters per token (low case) or 2.21 (high case), the range

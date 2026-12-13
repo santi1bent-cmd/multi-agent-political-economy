@@ -20,7 +20,7 @@ from .metrics import compute
 from .records import PRESCREENERS, Record, Site, build_site
 
 SUMMARY_CAP = T.SUMMARY_CAP
-REASON_CAP = 300
+REASON_CAP = T.REASON_CAP
 
 
 @dataclass(frozen=True)
@@ -376,6 +376,8 @@ class TrialSite:
                 text = T.BAD_VALUE.format(problem=f"'{missing}' is needed.")
             else:
                 text, executed = getattr(self, "_t_" + name)(seat, clean)
+                if executed and self._cut & {"reason", "concerns"}:
+                    text += T.CUT_NOTE
         self.log("tool_call", seat, tool=name, args=_clip(raw), args_clean=clean, result=text, executed=executed)
         return CallResult(text, executed)
 

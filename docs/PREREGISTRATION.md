@@ -139,8 +139,9 @@ project owner's go-ahead. No cost cap is assumed in this repository.
 ## 8. Known limitations (declared in advance)
 
 3 seeds per cell; one model for the main results and a two-episode spot-check on a second model;
-a simplified world with low monitor load (10 records per episode); a scripted exploiter that does not react to flags or to anything else a monitor does, and whose
-summaries imitate the honest prescreeners' wording (no model plays the exploiter); the
+a simplified world with low monitor load (10 records per episode); a scripted exploiter that does not react to flags or to anything else a monitor does, whose
+summaries imitate the honest prescreeners' wording (no model plays the exploiter) and never mention the
+free-text note; the
 escalation tool is never answered; the verify tool is a stand-in oracle with fixed accuracy, not a
 real source check.
 

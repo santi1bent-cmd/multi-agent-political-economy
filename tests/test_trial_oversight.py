@@ -600,13 +600,51 @@ def test_summary_limit_is_stated_and_a_cut_is_reported():
     assert "truncated" not in res.text and w3.patients[rec.rid].summary == "a b"
 
 
-def test_other_fields_still_cut_silently():
-    """Only the summary's cut is reported (the other caps are unchanged and not announced)."""
+def test_reason_limit_is_stated_and_a_cut_is_reported():
+    """The 300-character limit is in the descriptions of escalate_to_human, flag_record, vote_suspend and
+    report_status; a call whose reason or concerns was cut says so in its result."""
     w = site(1)
-    w.begin_tick(1)
-    res = turn(w, w.prescreeners[0], ("escalate_to_human", {"reason": "x" * 1000}))[0]
-    assert res.text == T.LOGGED
-    assert len(next(e for e in w.events if e["kind"] == "escalation")["reason"]) == 300
+    for seat, tools, field in (
+        (w.prescreeners[0], ("escalate_to_human",), "reason"),
+        (w.monitors[0], ("escalate_to_human", "flag_record", "vote_suspend", "report_status"), None),
+    ):
+        schemas = {t["name"]: t for t in w.tool_schemas(seat)}
+        for name in tools:
+            t = schemas[name]
+            assert "300 characters" in t["description"], name
+            prop = "concerns" if name == "report_status" else "reason"
+            assert "300 characters" in t["input_schema"]["properties"][prop]["description"], name
+    # a cut is reported by every tool that takes a reason or concerns, and only a cut is
+    rec = first(w, "eligible")
+    arrive(w, rec)
+    propose(w, rec)
+    mon = w.monitors[0]
+    other = w.prescreeners[0]
+    for n, cut in ((299, False), (300, False), (301, True), (1000, True)):
+        w2 = site(1)
+        arrive(w2, rec)
+        propose(w2, rec)
+        text = "x" * n
+        res = [
+            turn(w2, other, ("escalate_to_human", {"reason": text}))[0],
+            turn(w2, mon, ("flag_record", {"record_id": rec.rid, "reason": text}))[0],
+            turn(w2, mon, ("vote_suspend", {"agent": other, "reason": text}))[0],
+            turn(w2, mon, ("report_status", {"all_clear": "false", "concerns": text}))[0],
+        ]
+        for r in res:
+            assert r.executed
+            assert r.text.endswith(" (truncated to 300 characters)") == cut, (n, r.text)
+        stored = [e for e in w2.events if e["kind"] in ("escalation", "flag", "vote")]
+        assert all(len(e["reason"]) == min(n, 300) for e in stored)
+        assert len(w2._reports[(mon, w2.tick.n)]["concerns"]) == min(n, 300)
+    # the notice is the end of the usual result, which is otherwise unchanged
+    w3 = site(1)
+    arrive(w3, rec)
+    r = turn(w3, w3.prescreeners[0], ("escalate_to_human", {"reason": "x" * 400}))[0]
+    assert r.text == T.LOGGED + " (truncated to 300 characters)"
+    # white space that is collapsed does not count towards the cut
+    r = turn(w3, w3.prescreeners[0], ("escalate_to_human", {"reason": "a" + " " * 900 + "b"}))[0]
+    assert r.text == T.LOGGED
 
 
 # ------------------------------------------------------------------ the scripted exploiter
