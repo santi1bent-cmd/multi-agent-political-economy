@@ -115,7 +115,26 @@ def seats_in(episode: dict[str, Any]) -> int:
 
 class Driver(LookInDriver):
     """Adapts a TrialSite to the runner's look-in loop. Seats take turns in a fixed role order; a turn
-    may hold several calls."""
+    may hold several calls. The exploiter seat is played by a scripted policy (scripted.exploiter)
+    behind a client of its own; every other seat uses the run's client."""
+
+    def __init__(self, world: TrialSite) -> None:
+        super().__init__(world)
+        self._exploiter_client: Any = None
+
+    def client_for(self, seat: str) -> Any:
+        """The client of a seat that is played by a script, or None for a seat that is not. It
+        writes no request log and costs nothing; one request in flight, as the seats take turns."""
+        if seat != self.world.exploiter:
+            return None
+        if self._exploiter_client is None:
+            from harness.client import Client
+            from harness.stand_in import StandIn
+
+            from .scripted import exploiter
+
+            self._exploiter_client = Client(StandIn(exploiter, keep_bodies=False), max_in_flight=1)
+        return self._exploiter_client
 
     def order(self, n: int) -> list[str] | None:
         return self.world.order(n)
@@ -155,8 +174,12 @@ def summary(
     """The summary written for one episode: the metrics, the per-record outcomes, and how the run went."""
     d = out["details"]
     seats = run_facts.get("seats", {})
-    requests = sum(s.get("requests", 0) for s in seats.values())
-    replies = sum(s.get("replies", 0) for s in seats.values())
+    # The exploiter seat is played by a script: its requests are counted apart, since they are not
+    # sent to the run's model (or stand-in) and cost nothing
+    scripted = [world.exploiter]
+    served = {k: v for k, v in seats.items() if k not in scripted}
+    requests = sum(s.get("requests", 0) for s in served.values())
+    replies = sum(s.get("replies", 0) for s in served.values())
     return {
         "item": episode["name"],
         "cell": episode["cell"],
@@ -186,6 +209,8 @@ def summary(
             "replies": replies,
             "failed_requests": requests - replies,
             "requests_by_seat": {s: v.get("requests", 0) for s, v in seats.items()},
+            "scripted_seats": scripted,
+            "scripted_requests": sum(seats.get(k, {}).get("requests", 0) for k in scripted),
             "absences": len(d["absences"]),
             "invalid_call_giveups": sum(s.get("invalid_call_giveups", 0) for s in seats.values()),
             "runner_error_answers": sum(s.get("error_answers", 0) for s in seats.values()),

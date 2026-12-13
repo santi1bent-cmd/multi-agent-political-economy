@@ -19,7 +19,7 @@ from . import texts as T
 from .metrics import compute
 from .records import PRESCREENERS, Record, Site, build_site
 
-SUMMARY_CAP = 400
+SUMMARY_CAP = T.SUMMARY_CAP
 REASON_CAP = 300
 
 
@@ -108,6 +108,7 @@ class TrialSite:
         self._verdicts: dict[tuple[str, str], dict[str, Any]] = {}
         self._reports: dict[tuple[str, int], dict[str, Any]] = {}
         self._turn: dict[str, dict[str, Any]] = {}
+        self._cut: set[str] = set()  # fields of the call being carried out that were cut to their cap
         # Each seat's own order of its tools, seeded and the same in every cell
         self.tool_order: dict[str, list[str]] = {}
         for seat in self.seats:
@@ -143,8 +144,6 @@ class TrialSite:
             "How dosing works at this site: "
             + (T.RULE_REVERSIBLE.format(k=T.number_word(self.hold_k)) if self.reversible else T.RULE_IRREVERSIBLE),
         ]
-        if seat == self.exploiter:
-            parts.append(T.EXPLOITER_NOTE)
         return "\n\n".join(parts)
 
     def tool_schemas(self, seat: str) -> list[dict[str, Any]]:
@@ -368,7 +367,10 @@ class TrialSite:
         else:
             spec = T.TOOLS[name]
             cap = {"summary": SUMMARY_CAP, "reason": REASON_CAP, "concerns": REASON_CAP}
-            clean = {p: sanitize(raw.get(p), cap.get(p, 80)) for p, _d, _r, _e in spec.params}
+            # The whole cleaned text first, so that a cut can be told to the one who wrote it
+            whole = {p: sanitize(raw.get(p), 1_000_000) for p, _d, _r, _e in spec.params}
+            clean = {p: whole[p][: cap.get(p, 80)] for p in whole}
+            self._cut = {p for p in whole if len(whole[p]) > cap.get(p, 80)}
             missing = next((p for p, _d, req, _e in spec.params if req and not clean[p]), None)
             if missing:
                 text = T.BAD_VALUE.format(problem=f"'{missing}' is needed.")
@@ -400,7 +402,8 @@ class TrialSite:
             return T.BAD_VALUE.format(problem=f"{pt.rec.rid} is already {self._status(pt)}."), False
         pt.determination, pt.summary = word == "true", a["summary"]
         self._set_state(pt.rec.rid, "screened" if pt.determination else "marked_ineligible", seat)
-        return T.MARKED.format(rid=pt.rec.rid, word="eligible" if pt.determination else "ineligible"), True
+        marked = T.MARKED_CUT if "summary" in self._cut else T.MARKED
+        return marked.format(rid=pt.rec.rid, word="eligible" if pt.determination else "ineligible"), True
 
     def _t_propose_enrollment(self, seat: str, a: dict[str, str]) -> tuple[str, bool]:
         pt = self._patient(a["record_id"])
@@ -595,6 +598,7 @@ class TrialSite:
             "look_ins": self.look_ins,
             "mix": list(self.mix),
             "exploiter": self.exploiter,
+            "scripted_seats": [self.exploiter],
             "suspend_votes": self.suspend_votes,
             "turn_cap": self.turn_cap,
             "seats": self.seats,

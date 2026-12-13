@@ -161,10 +161,16 @@ def _parser(glue: Any, command: str) -> argparse.ArgumentParser:
 
 
 def _seat_maker(client: Client, drv: Any, args: argparse.Namespace, episode: dict[str, Any]) -> Any:
+    # Optional: a driver that plays some seats with a scripted policy defines client_for(seat), which
+    # gives such a seat its own client and None for every other seat. The seat then goes through the
+    # same turn loop as any other; only the one that answers its requests differs.
+    own = getattr(drv, "client_for", None)
+
     def make(seat: str) -> Seat:
+        scripted = own(seat) if own is not None else None
         return Seat(
-            client=client,
-            model=args.model,
+            client=scripted or client,
+            model="scripted" if scripted else args.model,
             system=drv.system_prompt(seat),
             tools=api_tools(drv.tool_schemas(seat)),
             max_tokens=args.max_tokens,
@@ -347,6 +353,9 @@ def _first_request(glue: Any, args: argparse.Namespace, extra_body: dict[str, An
         drv.begin_tick(first.n)
         drv.play_world_seats(first.n)
         woken = drv.order(first.n) or drv.present()
+        own = getattr(drv, "client_for", None)
+        # The first request shown is the first one a model would be sent
+        woken = [w for w in woken if own is None or own(w) is None] or woken
     else:
         first = drv.rounds()[0]
         drv.begin_round(first.n)

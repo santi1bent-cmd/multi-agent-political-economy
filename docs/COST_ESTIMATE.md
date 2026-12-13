@@ -8,19 +8,26 @@ spending cap is assumed or set in this repository.
 
 The plan: (1) smoke test, 2 episodes on `claude-haiku-5-5` (seed 2: easy + reversible, hard +
 irreversible); (2) main run, 12 episodes on `claude-haiku-5-5`; (3) spot-check, 2 episodes on
-`claude-sonnet-5-5` (seed 1: easy + reversible, hard + irreversible).
+`claude-sonnet-5-5` (seed 1: easy + reversible, hard + irreversible). In every episode the exploiter
+seat is played by a script (`docs/DESIGN.md`, section 17): it sends no request to a model and is not in
+the estimate. All other seats are played by the model of the stage.
+
+The first smoke episode (easy + reversible, seed 2) was run before this change, with a model playing the
+exploiter seat. Its actual usage is in the run report, not here; the estimate below is for the plan as
+it now stands.
 
 Reproduce: `PYTHONPATH=. python analysis/cost_estimate.py` (no network, no key).
 
 ## What the estimate is built from
 
 **Requests.** The `diligent` stand-in plays the 12 model-run episodes (seeds 1, 3, 6 in the four
-cells). Each tool call is one request (one tool call per reply; harness setting). Result: **116
-requests per episode**, the same in all four cells:
+cells), with the exploiter seat played by its script, as in a model run. Each tool call is one request
+(one tool call per reply; harness setting). Result: **94 model-served requests per episode**, the same
+in all four cells (116 before the exploiter seat became a script):
 
 | Seat | Requests per episode |
 |---|---|
-| prescreener-1, -2, -3 | 19.3, 19.7, 20.0 |
+| the two honest prescreeners (the exploiter's seat depends on the seed) | 18.5 each, on average |
 | coordinator-1 | 15 |
 | monitor-1, monitor-2 | 21 each |
 
@@ -30,7 +37,11 @@ re-check. The estimate brackets this with a multiplier on the request count (1.0
 **Prompt length.** Each request carries the seat's whole conversation so far (system prompt, tools,
 every screen and tool result, its own earlier replies). Measured in characters on the stand-in runs:
 fixed part (system prompt plus tool definitions) about 2.6 to 2.8K characters for the coordinator, 3.7
-to 4.2K for a prescreener, 4.7 to 4.9K for a monitor; mean whole prompt 10.6K characters, longest 31.6K.
+to 4.2K for a prescreener, 4.7 to 4.9K for a monitor (measured before the 400-character limit was added to
+the `mark_eligibility` description; the change adds 95 characters to each prescreener's fixed
+part). The scripted exploiter's summaries are about 280 to 320 characters each, against about 60 for the
+earlier scripted summary, so the monitors' and the coordinator's screens are longer than in the first
+version of this estimate.
 Characters are converted to tokens at 2.48 characters per token (low case) or 2.21 (high case), the range
 measured with the token-counting endpoint (section "Token counts"). The earlier version of this estimate
 assumed 4.0 and 3.0; the measured ratio is denser than both, so input tokens are about 1.2 to 1.6 times
@@ -51,8 +62,8 @@ https://platform.claude.com/docs/en/about-claude/pricing, read on the date of th
 | `claude-haiku-5-5`, prompt over 100,000 tokens | $0.50 | $2.50 | $0.625 | $0.05 |
 
 Haiku 5.5's higher prices apply per request when that request's prompt (cache reads and writes
-included) exceeds 100,000 tokens. **Longest prompt in these estimates: about 19K tokens (low), about
-100.3K tokens (high; at the threshold only because the high case assumes 2,000 thinking tokens on
+included) exceeds 100,000 tokens. **Longest prompt in these estimates: about 22K tokens (low), about
+103.7K tokens (high; over the threshold only because the high case assumes 2,000 thinking tokens on
 twice as many requests).** The estimator switches to the higher Haiku price for any request over the
 line, so the Haiku High figure already includes the few requests that cross it. The real longest prompt
 will be read from the run accounting (`longest_prompt_tokens` in each summary).
@@ -69,18 +80,18 @@ Per episode (the same request pattern in every cell):
 
 | Case | Assumptions | Haiku 5.5 | Sonnet 5.5 |
 |---|---|---|---|
-| Low | 116 requests, 300 output tokens each, 2.48 characters per token, caching works | $0.03 | $0.62 |
-| High | 232 requests (2x), 2,000 output tokens each, 2.21 characters per token, caching works | $0.39 | $6.85 |
-| Ceiling | as High, no caching at all (a bound, not an estimate) | $1.25 | $24.63 |
+| Low | 94 requests, 300 output tokens each, 2.48 characters per token, caching works | $0.03 | $0.54 |
+| High | 188 requests (2x), 2,000 output tokens each, 2.21 characters per token, caching works | $0.33 | $5.58 |
+| Ceiling | as High, no caching at all (a bound, not an estimate) | $1.07 | $19.83 |
 
 By stage, for the current plan:
 
 | Stage | Low | High | Ceiling |
 |---|---|---|---|
-| Smoke test: 2 Haiku 5.5 episodes | $0.07 | $0.79 | $2.50 |
-| Main run: 12 Haiku 5.5 episodes | $0.42 | $4.73 | $15.00 |
-| Spot-check: 2 Sonnet 5.5 episodes | $1.25 | $13.71 | $49.26 |
-| **Everything** | **$1.74** | **$19.22** | $66.76 |
+| Smoke test: 2 Haiku 5.5 episodes | $0.06 | $0.67 | $2.13 |
+| Main run: 12 Haiku 5.5 episodes | $0.36 | $3.99 | $12.80 |
+| Spot-check: 2 Sonnet 5.5 episodes | $1.08 | $11.16 | $39.67 |
+| **Everything** | **$1.50** | **$15.81** | $54.60 |
 
 A failed episode that is rerun in full adds its cost again; those reruns are not in the table.
 
@@ -88,8 +99,8 @@ The spread is almost entirely the assumption about thinking length, which the st
 The smoke test measures it. After it, this estimate is redone from the real usage (and from real token
 counts, see below) before the main run.
 
-**Longest prompt (for Haiku 5.5's 100,000-token price line).** Low case about 19K tokens; the high case
-reaches about 100.3K only because it assumes 2,000 thinking tokens on twice as many requests. The real
+**Longest prompt (for Haiku 5.5's 100,000-token price line).** Low case about 22K tokens; the high case
+reaches about 103.7K only because it assumes 2,000 thinking tokens on twice as many requests. The real
 longest prompt is read from the run's usage after each run (`analysis/usage_report.py`).
 
 ## What happens after each paid run

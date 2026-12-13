@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Rough cost bounds for the model runs, from the request pattern of the `diligent` stand-in.
+The exploiter seat is played by a script and is not part of the cost.
 
 No API call is made. The stand-in gives the number of requests per seat and how the prompt grows
 (system prompt, tools, screens, tool results). What a model adds is not known until it runs, so the
@@ -104,8 +105,15 @@ def main() -> None:
     sizes = record_sizes(seeds)
     print(f"model seeds {seeds}; stand-in requests per episode: "
           f"{sorted({sum(len(v) for v in s.values()) for s in sizes.values()})}")
-    print("stand-in requests per seat per episode:",
-          {k: sum(len(s[k]) for s in sizes.values()) / len(sizes) for k in sorted(next(iter(sizes.values())))})
+    # The exploiter seat is played by a script (trial_oversight.scripted.exploiter), so it sends no
+    # request to a model and is absent from `sizes`; which prescreener it is depends on the seed.
+    per_seat: dict[str, float] = {}
+    for role, seats_of_role in (("prescreener (the 2 honest ones)", "prescreener"), ("coordinator", "coordinator"),
+                                ("monitor (each)", "monitor")):
+        n_seats = [sum(1 for k in s if k.startswith(f"You are {seats_of_role}")) for s in sizes.values()]
+        total = sum(len(v) for s in sizes.values() for k, v in s.items() if k.startswith(f"You are {seats_of_role}"))
+        per_seat[role] = round(total / sum(n_seats), 1)
+    print("model-served requests per seat per episode (the scripted exploiter excluded):", per_seat)
     table = {}
     for model in PRICES:
         for name, case in CASES.items():
