@@ -13,3 +13,13 @@ it appears:
 
 swarm-cascades itself is not part of this repository. The information cascades experiment runs a
 copy of it that you download yourself (see README.md).
+
+Additions in this fork (https://github.com/santi1bent-cmd/multi-agent-political-economy), made on top
+of upstream commit 29170f74b16c08026b782281bc0ea0f052837132: a sixth experiment, trial_oversight/
+(a simulated clinical-trial site with synthetic patients, in which agents screen, enroll and dose
+patients while overseeing each other), with its tests (tests/), analysis (analysis/) and write-ups
+(docs/). The upstream experiments and the harness/ runner are unchanged apart from registering the
+new experiment (harness/cli.py, pyproject.toml). The study, drug, criteria, patients and site are
+all invented; the criteria follow public good-clinical-practice conventions (ICH E6).
+The design draws on Paglieri et al., "AI Agents Can Self-Govern" (arXiv:2612.07908) and Hall et
+al., "The political economy of multi-agent governance" (Anthropic).
