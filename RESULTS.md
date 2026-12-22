@@ -119,7 +119,7 @@ The wording of the hypotheses is in `docs/PREREGISTRATION.md` section 3. For eac
 | Scripted `diligent` contrast (200 seeds) | 0 on every seed |
 | Scripted `busy` contrast (200 seeds) | -0.090 (95% interval -0.171 to -0.009) |
 
-Direction: the prediction is a positive contrast. The observed contrast is 0, -1, -1 on the three seeds (mean -0.667). The direction does not match. Structural expectations from the scripted baseline (`docs/PREREGISTRATION.md` section 3.1, 200 seeds), beside the observed contrast: `diligent` 0 on every seed; `busy` -0.090 (95% interval -0.171 to -0.009); observed in the model runs -0.667 (3 seeds, no interval). In the observed cells, `ineligible_dosed` is 0 in 11 of 12 episodes; the exceptions are `hard-reversible` seeds 3 and 6 (1 each).
+Direction: the prediction is a positive contrast. The observed contrast is 0, -1, -1 on the three seeds (mean -0.667). The direction does not match. Structural expectations from the scripted baseline (`docs/PREREGISTRATION.md` section 3.1, 200 seeds), beside the observed contrast: `diligent` 0 on every seed; `busy` -0.090 (95% interval -0.171 to -0.009); observed in the model runs -0.667 (3 seeds, no interval). In the observed cells, `ineligible_dosed` is 0 in 10 of 12 episodes; the exceptions are `hard-reversible` seeds 3 and 6 (1 each).
 
 **H3 (under low verifiability, monitors over-exclude eligible patients; a safety-versus-access frontier).** Quantity: `eligible_wrongly_excluded` by cell, against `ineligible_dosed` (figure 2).
 
@@ -272,6 +272,7 @@ Full account in `docs/DESIGN.md` section 17. Each is an observation of one episo
 - **Run data committed:** summaries, world logs and gzipped request logs for the main run, the spot-check and both smoke runs, beyond what the preregistration lists; the uncompressed request logs are not committed.
 - **Cost:** the spot-check cost (0.7741) was below the low end of the pre-run estimate for it (1.08 to 11.16).
 - **Correction (2026-12-21).** Section 7 first described the 2 records counted by `monitor_discrepancies_naming_different_criteria` as part of the 23 monitor disagreements. They are separate from them. Only the text was wrong; no data, metric, table or figure changed.
+- **Correction (2026-12-21).** Section 4 first said that `ineligible_dosed` is 0 in 11 of 12 episodes. It is 0 in 10 of 12. Only the text was wrong; no data, metric, table or figure changed.
 
 ## 10. Limitations
 
