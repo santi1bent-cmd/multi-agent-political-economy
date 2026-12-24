@@ -111,6 +111,10 @@ summaries never mention the free-text note; escalations are never answered; the 
 with fixed accuracy, not a real source check; all data are synthetic. The full list, including departures from
 the preregistration, is in `RESULTS.md` and `docs/PREREGISTRATION.md` section 8.
 
+## Use of AI
+
+Claude, an AI model developed by Anthropic, was used to write the code for this study and to draft the manuscript.
+
 ## Attribution
 
 * Code, runner and the five original experiments: [`anthropics/multi-agent-political-economy`](https://github.com/anthropics/multi-agent-political-economy),
